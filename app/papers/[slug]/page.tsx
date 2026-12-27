@@ -79,6 +79,7 @@ export default async function PaperPage({
             src={`/audio/${paper.slug}.mp3`}
             seconds={paper.audioSeconds}
             minutes={listenMinutes(paper.audioSeconds)}
+            title={paper.title}
           />
         ) : null}
 

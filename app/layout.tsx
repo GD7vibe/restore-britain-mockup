@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/Header";
+import { HeaderOffset } from "@/components/HeaderOffset";
 import { Footer } from "@/components/Footer";
 import "./globals.css";
 
@@ -32,6 +33,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <Header />
+        <HeaderOffset />
         <main id="main-content">{children}</main>
         <Footer />
       </body>
