@@ -26,32 +26,49 @@ export function AudioBar({
 
   const showMini = engaged && !barVisible && !dismissed;
   const progress = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
+  const remaining = Math.max(0, duration - current);
 
   useEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
 
-    const update = () => {
-      const rect = bar.getBoundingClientRect();
-      const headerBottom = Math.ceil(
-        document.querySelector(".site-header")?.getBoundingClientRect().bottom ??
-          getHeaderHeight(),
+    let observer: IntersectionObserver | null = null;
+    let outOfView = false;
+
+    const connect = () => {
+      observer?.disconnect();
+      const headerHeight = Math.ceil(
+        document.querySelector(".site-header")?.getBoundingClientRect().height ?? 88,
       );
-      const visible = rect.bottom > headerBottom + 12 && rect.top < window.innerHeight;
-      setBarVisible(visible);
-      if (visible) {
-        setDismissed(false);
-      } else if (rect.bottom <= headerBottom) {
-        setEngaged(true);
-      }
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          const ratio = entry.intersectionRatio;
+          // Hysteresis: leave only once the bar is mostly gone, and return
+          // only once a good portion of it is back under the header.
+          if (!outOfView && ratio <= 0.12) {
+            outOfView = true;
+            setBarVisible(false);
+          } else if (outOfView && ratio >= 0.48) {
+            outOfView = false;
+            setBarVisible(true);
+            setDismissed(false);
+          }
+        },
+        {
+          threshold: [0, 0.12, 0.48, 1],
+          rootMargin: `-${headerHeight}px 0px 0px 0px`,
+        },
+      );
+      observer.observe(bar);
     };
 
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    connect();
+    window.addEventListener("resize", connect);
     return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      observer?.disconnect();
+      window.removeEventListener("resize", connect);
     };
   }, []);
 
@@ -140,8 +157,14 @@ export function AudioBar({
         </div>
       </div>
 
-      {showMini ? (
-        <div className="mini-player" role="region" aria-label="Summary player">
+      <div
+        className={showMini ? "mini-player show" : "mini-player"}
+        role="region"
+        aria-label="Summary player"
+        aria-hidden={!showMini}
+        inert={!showMini}
+      >
+        <div className="mini-row">
           <button
             className="mini-play"
             type="button"
@@ -150,7 +173,14 @@ export function AudioBar({
           >
             {playing ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden />}
           </button>
-          <p className="mini-title">{title}</p>
+          <div className="mini-copy">
+            <p className="mini-title">{title}</p>
+            <p className="mini-time">
+              <span>{formatClock(current)}</span>
+              <span aria-hidden="true"> / </span>
+              <span>−{formatClock(remaining)}</span>
+            </p>
+          </div>
           <button
             className="mini-close"
             type="button"
@@ -159,17 +189,18 @@ export function AudioBar({
           >
             <X size={20} aria-hidden />
           </button>
-          <div className="mini-progress" aria-hidden>
-            <span style={{ width: `${progress}%` }} />
-          </div>
         </div>
-      ) : null}
+        <div className="mini-progress" aria-hidden>
+          <span style={{ width: `${progress}%` }} />
+        </div>
+      </div>
     </>
   );
 }
 
-function getHeaderHeight() {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue("--header-height");
-  const parsed = Number.parseFloat(raw);
-  return Number.isFinite(parsed) ? parsed : 88;
+function formatClock(totalSeconds: number) {
+  const whole = Math.max(0, Math.floor(totalSeconds));
+  const minutes = Math.floor(whole / 60);
+  const seconds = whole % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }

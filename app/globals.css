@@ -496,24 +496,39 @@ img {
   color: var(--muted);
 }
 
-body.mini-player-open main {
-  padding-top: 48px;
+body.mini-player-open {
+  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .mini-player {
   position: fixed;
-  top: var(--header-height, 5.5rem);
-  left: 0;
-  right: 0;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   z-index: 49;
-  height: 48px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 8px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--white);
+  box-shadow: 0 10px 30px rgba(5, 30, 64, 0.16);
+  transform: translateY(16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 220ms ease, opacity 220ms ease;
+}
+
+.mini-player.show {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mini-row {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0 0.45rem;
-  background: var(--white);
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 6px 16px rgba(5, 30, 64, 0.08);
 }
 
 .mini-play,
@@ -544,32 +559,50 @@ body.mini-player-open main {
   outline-offset: 2px;
 }
 
-.mini-title {
+.mini-copy {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.mini-title {
   margin: 0;
   font-family: "Montserrat", sans-serif;
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 0.95rem;
+  line-height: 1.25;
   color: var(--navy);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.mini-time {
+  margin: 0.1rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .mini-progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
+  height: 4px;
+  margin: 8px 10px 0;
+  border-radius: 999px;
   background: #d7e0ea;
+  overflow: hidden;
 }
 
 .mini-progress span {
   display: block;
   height: 100%;
   background: var(--red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-player {
+    transition: none;
+    transform: none;
+  }
 }
 
 .site-footer {
