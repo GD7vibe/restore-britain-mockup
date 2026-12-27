@@ -21,10 +21,12 @@ export function AudioBar({
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(seconds);
   const [barVisible, setBarVisible] = useState(true);
+  const [headingClear, setHeadingClear] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const [engaged, setEngaged] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
-  const showMini = engaged && !barVisible && !dismissed;
+  const showMini = revealed && !dismissed;
   const progress = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
   const remaining = Math.max(0, duration - current);
 
@@ -73,9 +75,54 @@ export function AudioBar({
   }, []);
 
   useEffect(() => {
-    document.body.classList.toggle("mini-player-open", showMini);
-    return () => document.body.classList.remove("mini-player-open");
-  }, [showMini]);
+    const bar = barRef.current;
+    let sibling = bar?.nextElementSibling ?? null;
+    while (sibling && !sibling.matches("article.layer")) sibling = sibling.nextElementSibling;
+    const heading = sibling?.querySelector("h2");
+    if (!heading) return;
+
+    let observer: IntersectionObserver | null = null;
+
+    const connect = () => {
+      observer?.disconnect();
+      const headerHeight = Math.ceil(
+        document.querySelector(".site-header")?.getBoundingClientRect().height ?? 88,
+      );
+      const player = document.querySelector(".mini-player");
+      const playerHeight = player instanceof HTMLElement ? player.offsetHeight : 78;
+      // The resting player sits 10px under the header. Treat that band as
+      // occupied so the summary heading is clear before the player appears.
+      const occupiedTop = headerHeight + 10;
+      const occupiedBottom = occupiedTop + playerHeight;
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          setHeadingClear(!entry.isIntersecting);
+        },
+        {
+          threshold: 0,
+          rootMargin: `-${occupiedTop}px 0px -${Math.max(0, window.innerHeight - occupiedBottom)}px 0px`,
+        },
+      );
+      observer.observe(heading);
+    };
+
+    connect();
+    window.addEventListener("resize", connect);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", connect);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (barVisible) {
+      setRevealed(false);
+      return;
+    }
+    if (engaged && headingClear) setRevealed(true);
+  }, [barVisible, engaged, headingClear]);
 
   function toggle() {
     const audio = audioRef.current;

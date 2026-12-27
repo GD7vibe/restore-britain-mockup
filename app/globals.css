@@ -496,15 +496,11 @@ img {
   color: var(--muted);
 }
 
-body.mini-player-open {
-  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
-}
-
 .mini-player {
   position: fixed;
+  top: calc(var(--header-height, 5.5rem) + 10px);
   left: max(12px, env(safe-area-inset-left, 0px));
   right: max(12px, env(safe-area-inset-right, 0px));
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   z-index: 49;
   max-width: 420px;
   margin: 0 auto;
@@ -513,7 +509,7 @@ body.mini-player-open {
   border-radius: 22px;
   background: var(--white);
   box-shadow: 0 10px 30px rgba(5, 30, 64, 0.16);
-  transform: translateY(16px);
+  transform: translateY(-14px);
   opacity: 0;
   pointer-events: none;
   transition: transform 220ms ease, opacity 220ms ease;
